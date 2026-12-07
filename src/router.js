@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
-import Accueil from './pages/Accueil.vue'
+import Repertoire from './pages/Repertoire.vue'
+import Chant from './pages/Chant.vue'
 import Connexion from './pages/Connexion.vue'
 
 // Adresses en « #/… » : indispensable sur GitHub Pages pour que
@@ -7,9 +8,10 @@ import Connexion from './pages/Connexion.vue'
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/', name: 'accueil', component: Accueil },
+    { path: '/', name: 'repertoire', component: Repertoire },
+    { path: '/chants/:id', name: 'chant', component: Chant },
     { path: '/connexion', name: 'connexion', component: Connexion },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior: (_vers, _depuis, position) => position ?? { top: 0 },
 })

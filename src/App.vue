@@ -1,6 +1,6 @@
 <script setup>
 import { useRouter } from 'vue-router'
-import { session, estConnecte, seDeconnecter } from './lib/session.js'
+import { session, estConnecte, estAdmin, seDeconnecter } from './lib/session.js'
 
 const router = useRouter()
 const logo = `${import.meta.env.BASE_URL}logo.png`
@@ -22,12 +22,15 @@ async function deconnexion() {
         </span>
       </RouterLink>
 
-      <nav v-if="session.pret">
+      <nav v-if="session.pret" class="navigation">
+        <span v-if="estConnecte && session.membre" class="role">
+          {{ estAdmin ? 'Administrateur' : 'Contributeur' }}
+        </span>
         <button v-if="estConnecte" class="bouton bouton-discret" @click="deconnexion">
-          Se déconnecter
+          <span class="long">Se déconnecter</span><span class="court">Déconnexion</span>
         </button>
         <RouterLink v-else to="/connexion" class="bouton bouton-discret">
-          Se connecter
+          <span class="long">Se connecter</span><span class="court">Connexion</span>
         </RouterLink>
       </nav>
     </div>
@@ -84,6 +87,18 @@ async function deconnexion() {
 }
 .marque-sous { font-size: 13px; color: var(--or-clair); letter-spacing: 0.03em; }
 
+.court { display: none; }
+.marque-nom, .bouton-discret { white-space: nowrap; }
+.navigation { display: flex; align-items: center; gap: 10px; }
+.role {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bleu-nuit);
+  background: var(--or-clair);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
 main { min-height: calc(100vh - 140px); }
 
 .pied {
@@ -94,7 +109,9 @@ main { min-height: calc(100vh - 140px); }
 }
 
 @media (max-width: 480px) {
-  .marque-sous { display: none; }
+  .marque-sous, .role, .long { display: none; }
+  .court { display: inline; }
+  .marque-nom { font-size: 18px; }
   .bouton-discret { padding: 8px 14px; font-size: 15px; }
 }
 </style>
