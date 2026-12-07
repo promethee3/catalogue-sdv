@@ -1,0 +1,17 @@
+# Outils
+node_modules/
+dist/
+
+# Informations locales (jamais sur GitHub)
+.env
+.env.*
+!.env.example
+*.local.sql
+.claude/settings.local.json
+
+# Documents de travail du groupe (noms, numéros de téléphone, images à vérifier)
+Ancienne feuilles/
+Contacts/
+Prière/
+Images/
+logo/
