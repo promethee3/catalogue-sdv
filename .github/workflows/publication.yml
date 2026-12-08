@@ -1,0 +1,56 @@
+# Publication du site sur GitHub Pages
+# À chaque nouvelle version envoyée sur la branche « main », GitHub fabrique le site et le met en ligne.
+# Le site n'utilise que l'adresse du projet Supabase et la clé publique (anon),
+# rangées dans les « variables » du dépôt (Settings → Secrets and variables → Actions → Variables).
+
+name: Publication du site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # permet aussi de relancer la publication à la main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  fabriquer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - name: Installer les outils
+        run: npm ci
+      - name: Fabriquer le site
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Les variables VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY manquent dans les réglages du dépôt."
+            exit 1
+          fi
+          npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  publier:
+    needs: fabriquer
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
+    steps:
+      - id: publication
+        uses: actions/deploy-pages@v4

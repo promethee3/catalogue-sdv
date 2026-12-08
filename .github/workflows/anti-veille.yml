@@ -1,0 +1,29 @@
+# Visite automatique de la base, deux fois par semaine.
+# L'offre gratuite de Supabase met le projet en pause après 7 jours sans activité :
+# cette petite visite (lecture de la liste des moments, avec la clé publique) l'en empêche.
+
+name: Anti-veille Supabase
+
+on:
+  schedule:
+    - cron: '17 6 * * 1,4' # lundi et jeudi, 6 h 17 (heure de Ouagadougou)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  visite:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lire la liste des moments
+        env:
+          URL: ${{ vars.VITE_SUPABASE_URL }}
+          CLE: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/rubriques?select=id&limit=1" -H "apikey: $CLE")
+          echo "Réponse de Supabase : $code"
+          if [ "$code" != "200" ]; then
+            echo "::error::Supabase ne répond pas normalement (code $code). Le projet est peut-être en pause : relancez-le depuis supabase.com."
+            exit 1
+          fi

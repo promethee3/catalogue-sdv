@@ -1,0 +1,89 @@
+# Sauvegarde automatique de la base, chaque semaine.
+# Copie : la structure et les données (chants, célébrations, réglages…), les comptes,
+# et les images du stockage (logo, images de fête).
+# La copie est CHIFFRÉE avant d'être rangée sur GitHub (gardée 90 jours) :
+# sans la phrase secrète, personne ne peut l'ouvrir.
+#
+# Deux secrets sont nécessaires (Settings → Secrets and variables → Actions → Secrets) :
+#   SUPABASE_DB_URL    : la chaîne de connexion « Session pooler » donnée par Supabase (avec le mot de passe)
+#   SAUVEGARDE_PHRASE  : la phrase secrète qui chiffre les sauvegardes (à garder précieusement)
+# Ils ne sont jamais écrits dans le code ni affichés dans les journaux.
+# Pour restaurer : voir docs/sauvegarde-et-restauration.md
+
+name: Sauvegarde de la base
+
+on:
+  schedule:
+    - cron: '23 2 * * 0' # chaque dimanche, 2 h 23 (heure de Ouagadougou)
+  workflow_dispatch: # permet aussi de lancer une sauvegarde à la main
+
+permissions:
+  contents: read
+
+jobs:
+  sauvegarder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier les réglages
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PHRASE: ${{ secrets.SAUVEGARDE_PHRASE }}
+          URL: ${{ vars.VITE_SUPABASE_URL }}
+        run: |
+          [ -n "$DB" ] || { echo "::error::Le secret SUPABASE_DB_URL manque."; exit 1; }
+          [ -n "$PHRASE" ] || { echo "::error::Le secret SAUVEGARDE_PHRASE manque."; exit 1; }
+          [ -n "$URL" ] || { echo "::error::La variable VITE_SUPABASE_URL manque."; exit 1; }
+
+      - name: Installer les outils PostgreSQL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          sudo apt-get install -y -qq postgresql-client-18 || sudo apt-get install -y -qq postgresql-client-17
+          pg_dump --version
+
+      - name: Copier la base
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p sauvegarde/images
+          # Structure et données du site
+          pg_dump "$DB" --schema=public --schema=prive --no-owner --no-privileges --file=sauvegarde/base.sql
+          # Comptes (adresses et mots de passe chiffrés), pour pouvoir tout reconstruire
+          pg_dump "$DB" --data-only --table=auth.users --table=auth.identities --file=sauvegarde/comptes.sql \
+            || echo "::warning::Les comptes n'ont pas pu être copiés (le reste de la sauvegarde est bon)."
+          # Liste des fichiers du stockage d'images
+          psql "$DB" -At -c "select name from storage.objects where bucket_id = 'images' order by name" > sauvegarde/liste-images.txt
+          echo "Tables copiées : $(grep -c '^CREATE TABLE' sauvegarde/base.sql)"
+          echo "Images à copier : $(wc -l < sauvegarde/liste-images.txt)"
+
+      - name: Copier les images
+        env:
+          URL: ${{ vars.VITE_SUPABASE_URL }}
+        run: |
+          while IFS= read -r nom; do
+            [ -n "$nom" ] || continue
+            mkdir -p "sauvegarde/images/$(dirname "$nom")"
+            curl -sf -o "sauvegarde/images/$nom" "$URL/storage/v1/object/public/images/$nom" \
+              || echo "::warning::Image non copiée : $nom"
+          done < sauvegarde/liste-images.txt
+
+      - name: Chiffrer la sauvegarde
+        env:
+          PHRASE: ${{ secrets.SAUVEGARDE_PHRASE }}
+        run: |
+          jour=$(date -u +%Y-%m-%d)
+          echo "JOUR=$jour" >> "$GITHUB_ENV"
+          tar -czf "sauvegarde-$jour.tar.gz" sauvegarde
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PHRASE" \
+            --symmetric --cipher-algo AES256 --output "sauvegarde-$jour.tar.gz.gpg" "sauvegarde-$jour.tar.gz"
+          rm -rf sauvegarde "sauvegarde-$jour.tar.gz"
+          ls -lh "sauvegarde-$jour.tar.gz.gpg"
+
+      - name: Ranger la sauvegarde (90 jours)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sauvegarde-${{ env.JOUR }}
+          path: sauvegarde-${{ env.JOUR }}.tar.gz.gpg
+          retention-days: 90
+          compression-level: 0
