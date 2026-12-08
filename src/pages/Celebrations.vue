@@ -262,7 +262,7 @@ const teinte = (c) => COULEURS[c.couleur]?.teinte ?? '#c7cddc'
   gap: 14px;
   flex-wrap: wrap;
 }
-.principal { display: flex; flex-direction: column; text-decoration: none; color: inherit; min-width: 0; flex: 1; }
+.principal { display: flex; flex-direction: column; text-decoration: none; color: inherit; min-width: 0; flex: 1 1 280px; }
 .date { font-size: 14px; color: var(--texte-doux); }
 .date::first-letter { text-transform: uppercase; }
 .titre { font-family: var(--police-titre); font-weight: 600; font-size: 19px; color: var(--bleu-nuit); }
