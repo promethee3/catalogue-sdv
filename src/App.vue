@@ -62,6 +62,7 @@ async function deconnexion() {
             </p>
             <RouterLink to="/" role="menuitem">📖 Répertoire</RouterLink>
             <template v-if="estMembreActif">
+              <RouterLink to="/celebrations" role="menuitem">📅 Célébrations</RouterLink>
               <RouterLink to="/chants/nouveau" role="menuitem">➕ Ajouter un chant</RouterLink>
               <RouterLink v-if="!estAdmin" to="/mes-propositions" role="menuitem">
                 📝 Mes propositions
@@ -74,6 +75,7 @@ async function deconnexion() {
                 ✅ À valider
                 <span v-if="session.enAttente" class="pastille">{{ session.enAttente }}</span>
               </RouterLink>
+              <RouterLink to="/admin/modeles" role="menuitem">🗂️ Modèles de célébration</RouterLink>
               <RouterLink to="/admin/comptes" role="menuitem">👥 Comptes</RouterLink>
               <RouterLink to="/admin/reglages" role="menuitem">⚙️ Réglages du groupe</RouterLink>
             </template>
