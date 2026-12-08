@@ -199,6 +199,7 @@ const texteSauvegarde = computed(() => ({
     <div class="barre-haut">
       <RouterLink to="/celebrations" class="retour">← Célébrations</RouterLink>
       <span :class="['sauvegarde', sauvegarde]" aria-live="polite">{{ texteSauvegarde }}</span>
+      <RouterLink v-if="etat === 'pret'" :to="`/celebrations/${route.params.id}/feuillet`" class="bouton bouton-bleu bouton-petit">📄 Feuillet</RouterLink>
     </div>
 
     <p v-if="etat === 'chargement'" class="message-info">Chargement…</p>
@@ -384,6 +385,7 @@ const texteSauvegarde = computed(() => ({
       <div class="pied-page">
         <button v-if="peutSupprimer" class="bouton bouton-danger" @click="supprimer">Supprimer la célébration</button>
         <span class="espace" />
+        <RouterLink :to="`/celebrations/${route.params.id}/feuillet`" class="bouton bouton-bleu">📄 Préparer le feuillet</RouterLink>
         <button class="bouton" :class="c.statut === 'prete' ? 'bouton-clair' : 'bouton-or'" @click="basculerStatut">
           {{ c.statut === 'prete' ? 'Remettre en préparation' : '✓ Marquer comme prête' }}
         </button>

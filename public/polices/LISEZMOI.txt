@@ -1,0 +1,4 @@
+Polices utilisées dans les feuillets PDF :
+- Source Sans 3 (texte.woff, gras.woff, italique.woff) — Adobe, licence SIL Open Font License 1.1
+- Playfair Display (titre.woff) — Claus Eggers Sørensen, licence SIL Open Font License 1.1
+Copiées depuis les paquets @fontsource du projet.
