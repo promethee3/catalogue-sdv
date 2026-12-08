@@ -88,6 +88,61 @@ a { color: var(--bleu); }
 }
 .bouton-discret:hover { background: rgba(233, 212, 156, 0.12); }
 
+.bouton-clair {
+  background: var(--bleu-clair);
+  color: var(--bleu-nuit);
+}
+.bouton-clair:hover { background: #dbe3f4; }
+
+.bouton-bleu {
+  background: linear-gradient(120deg, var(--bleu-nuit), var(--bleu));
+  color: var(--or-clair);
+}
+.bouton-bleu:hover { box-shadow: 0 4px 14px rgba(15, 31, 75, 0.3); }
+
+.bouton-danger {
+  background: transparent;
+  color: var(--erreur);
+  border: 1.5px solid rgba(179, 38, 30, 0.35);
+}
+.bouton-danger:hover { background: #fdecea; }
+
+.bouton-petit { min-height: 36px; padding: 6px 14px; font-size: 14px; }
+
+.message-succes {
+  background: #e7f4ec;
+  color: var(--succes);
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+.message-info {
+  background: var(--bleu-clair);
+  color: var(--bleu-nuit);
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.page-titre { font-size: clamp(26px, 5vw, 34px); margin: 0 0 6px; }
+.page-sous-titre { color: var(--texte-doux); margin: 0 0 22px; }
+.page { padding-top: 24px; padding-bottom: 48px; }
+
+.champ textarea, .champ select {
+  padding: 10px 14px;
+  border: 1.5px solid #d6d9e2;
+  border-radius: 10px;
+  font: 17px/1.5 var(--police-texte);
+  background: var(--blanc);
+}
+.champ textarea:focus, .champ select:focus {
+  outline: none;
+  border-color: var(--or);
+  box-shadow: 0 0 0 3px rgba(201, 162, 74, 0.25);
+}
+.champ .aide { font-size: 14px; color: var(--texte-doux); margin: 0; }
+.champ.invalide input { border-color: var(--erreur); }
+
 .champ { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
 .champ label { font-weight: 600; color: var(--bleu-nuit); }
 .champ input {

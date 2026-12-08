@@ -1,11 +1,28 @@
 <script setup>
-import { useRouter } from 'vue-router'
-import { session, estConnecte, estAdmin, seDeconnecter } from './lib/session.js'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { session, estConnecte, estAdmin, estMembreActif, seDeconnecter, compterEnAttente } from './lib/session.js'
+import { chargerGroupe, logoGroupe } from './lib/groupe.js'
 
 const router = useRouter()
-const logo = `${import.meta.env.BASE_URL}logo.png`
+const route = useRoute()
+const menuOuvert = ref(false)
+
+onMounted(() => chargerGroupe())
+
+// À chaque changement de page : le menu se referme et les compteurs sont mis à jour
+watch(
+  () => route.path,
+  () => {
+    menuOuvert.value = false
+    if (session.pret && session.utilisateur) compterEnAttente()
+  }
+)
+
+const prenom = computed(() => (session.membre?.nom_affiche || session.utilisateur?.email || '').split(/[\s@]/)[0])
 
 async function deconnexion() {
+  menuOuvert.value = false
   await seDeconnecter()
   router.push('/')
 }
@@ -15,7 +32,7 @@ async function deconnexion() {
   <header class="entete">
     <div class="conteneur entete-contenu">
       <RouterLink to="/" class="marque">
-        <span class="marque-logo"><img :src="logo" alt="" /></span>
+        <span class="marque-logo"><img :src="logoGroupe" alt="" /></span>
         <span class="marque-texte">
           <span class="marque-nom">Catalogue SDV</span>
           <span class="marque-sous">Souffle De Vie · Chœur gospel</span>
@@ -23,12 +40,48 @@ async function deconnexion() {
       </RouterLink>
 
       <nav v-if="session.pret" class="navigation">
-        <span v-if="estConnecte && session.membre" class="role">
-          {{ estAdmin ? 'Administrateur' : 'Contributeur' }}
-        </span>
-        <button v-if="estConnecte" class="bouton bouton-discret" @click="deconnexion">
-          <span class="long">Se déconnecter</span><span class="court">Déconnexion</span>
-        </button>
+        <template v-if="estConnecte">
+          <button
+            class="bouton bouton-discret bouton-menu"
+            :aria-expanded="menuOuvert"
+            aria-haspopup="true"
+            @click="menuOuvert = !menuOuvert"
+          >
+            <span class="avatar" aria-hidden="true">{{ prenom.charAt(0).toUpperCase() }}</span>
+            <span class="long">{{ prenom }}</span>
+            <span v-if="session.enAttente" class="pastille" :aria-label="`${session.enAttente} à valider`">{{ session.enAttente }}</span>
+            <span v-else-if="session.reponses" class="pastille" :aria-label="`${session.reponses} réponse(s) à vos propositions`">{{ session.reponses }}</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+
+          <div v-if="menuOuvert" class="voile" @click="menuOuvert = false" />
+          <div v-if="menuOuvert" class="menu" role="menu">
+            <p class="menu-qui">
+              <strong>{{ session.membre?.nom_affiche || session.utilisateur.email }}</strong>
+              <span>{{ estAdmin ? 'Administrateur' : session.membre?.actif ? 'Contributeur' : 'Accès suspendu' }}</span>
+            </p>
+            <RouterLink to="/" role="menuitem">📖 Répertoire</RouterLink>
+            <template v-if="estMembreActif">
+              <RouterLink to="/chants/nouveau" role="menuitem">➕ Ajouter un chant</RouterLink>
+              <RouterLink v-if="!estAdmin" to="/mes-propositions" role="menuitem">
+                📝 Mes propositions
+                <span v-if="session.reponses" class="pastille">{{ session.reponses }}</span>
+              </RouterLink>
+            </template>
+            <template v-if="estAdmin">
+              <p class="menu-section">Administration</p>
+              <RouterLink to="/admin/a-valider" role="menuitem">
+                ✅ À valider
+                <span v-if="session.enAttente" class="pastille">{{ session.enAttente }}</span>
+              </RouterLink>
+              <RouterLink to="/admin/comptes" role="menuitem">👥 Comptes</RouterLink>
+              <RouterLink to="/admin/reglages" role="menuitem">⚙️ Réglages du groupe</RouterLink>
+            </template>
+            <hr />
+            <RouterLink to="/mon-compte" role="menuitem">🔑 Mon compte</RouterLink>
+            <button role="menuitem" @click="deconnexion">↩ Se déconnecter</button>
+          </div>
+        </template>
         <RouterLink v-else to="/connexion" class="bouton bouton-discret">
           <span class="long">Se connecter</span><span class="court">Connexion</span>
         </RouterLink>
@@ -89,15 +142,82 @@ async function deconnexion() {
 
 .court { display: none; }
 .marque-nom, .bouton-discret { white-space: nowrap; }
-.navigation { display: flex; align-items: center; gap: 10px; }
-.role {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--bleu-nuit);
+.navigation { position: relative; display: flex; align-items: center; gap: 10px; }
+
+.bouton-menu { padding: 6px 14px 6px 6px; gap: 8px; }
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
   background: var(--or-clair);
-  border-radius: 999px;
-  padding: 3px 10px;
+  color: var(--bleu-nuit);
+  font-family: var(--police-titre);
+  font-weight: 700;
 }
+.pastille {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #d9534f;
+  color: var(--blanc);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+}
+
+.voile { position: fixed; inset: 0; z-index: 20; }
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 21;
+  width: 270px;
+  background: var(--blanc);
+  border-radius: var(--rayon);
+  box-shadow: 0 12px 40px rgba(15, 31, 75, 0.25);
+  border-top: 3px solid var(--or);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+}
+.menu-qui {
+  margin: 4px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.menu-qui strong { color: var(--bleu-nuit); }
+.menu-qui span { font-size: 13px; color: var(--or-fonce); font-weight: 600; }
+.menu-section {
+  margin: 10px 10px 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--texte-doux);
+  font-weight: 700;
+}
+.menu a, .menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--texte);
+  text-decoration: none;
+  font: 16px var(--police-texte);
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+}
+.menu a:hover, .menu button:hover { background: var(--bleu-clair); }
+.menu a.router-link-exact-active { background: rgba(233, 212, 156, 0.3); font-weight: 600; }
+.menu .pastille { margin-left: auto; }
+.menu hr { border: none; border-top: 1px solid #ece6d6; margin: 6px 4px; }
 
 main { min-height: calc(100vh - 140px); }
 
@@ -109,9 +229,11 @@ main { min-height: calc(100vh - 140px); }
 }
 
 @media (max-width: 480px) {
-  .marque-sous, .role, .long { display: none; }
+  .marque-sous, .long { display: none; }
   .court { display: inline; }
   .marque-nom { font-size: 18px; }
   .bouton-discret { padding: 8px 14px; font-size: 15px; }
+  .bouton-menu { padding: 5px 10px 5px 5px; }
+  .menu { position: fixed; left: 12px; right: 12px; top: 76px; width: auto; }
 }
 </style>

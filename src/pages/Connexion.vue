@@ -1,8 +1,9 @@
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { seConnecter } from '../lib/session.js'
 
+const route = useRoute()
 const router = useRouter()
 const email = ref('')
 const motDePasse = ref('')
@@ -18,7 +19,8 @@ async function valider() {
     erreur.value = probleme
     return
   }
-  router.push('/')
+  const suite = typeof route.query.suite === 'string' && route.query.suite.startsWith('/') ? route.query.suite : '/'
+  router.push(suite)
 }
 </script>
 

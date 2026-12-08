@@ -5,6 +5,7 @@ import Paroles from '../components/Paroles.vue'
 import SelecteurVersion from '../components/SelecteurVersion.vue'
 import { repertoire, chargerRepertoire } from '../lib/repertoire.js'
 import { version, voitLiens, voitTechnique } from '../lib/version.js'
+import { estAdmin, estMembreActif } from '../lib/session.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -60,6 +61,8 @@ async function partager() {
       <SelecteurVersion />
     </div>
 
+    <p v-if="route.query.enregistre" class="message-succes">✓ Le chant a été enregistré et publié.</p>
+
     <p v-if="repertoire.etat !== 'pret' && repertoire.etat !== 'erreur'" class="info">Chargement…</p>
     <p v-else-if="repertoire.etat === 'erreur'" class="info">
       Le chant n’a pas pu être chargé. Vérifiez votre connexion internet.
@@ -106,6 +109,9 @@ async function partager() {
 
       <footer class="pied-fiche">
         <button class="bouton bouton-partage" @click="partager">Partager ce chant</button>
+        <RouterLink v-if="estMembreActif" :to="`/chants/${chant.id}/modifier`" class="bouton bouton-clair">
+          ✏️ {{ estAdmin ? 'Modifier' : 'Proposer une modification' }}
+        </RouterLink>
         <span v-if="partage" class="partage">{{ partage }}</span>
       </footer>
     </article>

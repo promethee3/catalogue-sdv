@@ -1,12 +1,9 @@
 <script setup>
 // Affiche les blocs de paroles comme sur les feuilles du groupe :
 // refrain en gras précédé de « R/ », couplets numérotés « 1) ».
-defineProps({ blocs: { type: Array, required: true } })
+import { etiquetteBloc as etiquette } from '../lib/edition.js'
 
-const etiquette = (bloc) =>
-  bloc.type === 'refrain'
-    ? bloc.label ? `R${bloc.label}/` : 'R/'
-    : bloc.label ? `${bloc.label})` : ''
+defineProps({ blocs: { type: Array, required: true } })
 </script>
 
 <template>

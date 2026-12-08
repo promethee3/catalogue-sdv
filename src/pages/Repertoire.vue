@@ -4,6 +4,7 @@ import SelecteurVersion from '../components/SelecteurVersion.vue'
 import { repertoire, filtres, chargerRepertoire, filtrerChants } from '../lib/repertoire.js'
 import { lettreInitiale } from '../lib/texte.js'
 import { version, voitTechnique } from '../lib/version.js'
+import { estMembreActif } from '../lib/session.js'
 
 onMounted(() => chargerRepertoire())
 
@@ -49,6 +50,7 @@ const nombre = (n) => (n > 1 ? `${n} chants` : `${n} chant`)
   <section class="tete">
     <div class="conteneur">
       <h1>Répertoire</h1>
+      <RouterLink v-if="estMembreActif" to="/chants/nouveau" class="bouton bouton-or ajouter">+ Ajouter un chant</RouterLink>
       <SelecteurVersion />
 
       <div class="recherche">
@@ -129,6 +131,11 @@ const nombre = (n) => (n > 1 ? `${n} chants` : `${n} chant`)
   text-align: center;
 }
 .tete h1 { font-size: clamp(28px, 5vw, 38px); margin-bottom: 14px; }
+.tete .conteneur { position: relative; }
+.ajouter { position: absolute; right: 20px; top: 0; }
+@media (max-width: 700px) {
+  .ajouter { position: static; margin-bottom: 14px; }
+}
 
 .recherche {
   position: relative;
