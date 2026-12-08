@@ -51,7 +51,7 @@ async function deconnexion() {
             <span class="long">{{ prenom }}</span>
             <span v-if="session.enAttente" class="pastille" :aria-label="`${session.enAttente} à valider`">{{ session.enAttente }}</span>
             <span v-else-if="session.reponses" class="pastille" :aria-label="`${session.reponses} réponse(s) à vos propositions`">{{ session.reponses }}</span>
-            <span aria-hidden="true">▾</span>
+            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
           </button>
 
           <div v-if="menuOuvert" class="voile" @click="menuOuvert = false" />
@@ -60,29 +60,29 @@ async function deconnexion() {
               <strong>{{ session.membre?.nom_affiche || session.utilisateur.email }}</strong>
               <span>{{ estAdmin ? 'Administrateur' : session.membre?.actif ? 'Contributeur' : 'Accès suspendu' }}</span>
             </p>
-            <RouterLink to="/" role="menuitem">📖 Répertoire</RouterLink>
+            <RouterLink to="/repertoire" role="menuitem"><Icone nom="livre" /> Répertoire</RouterLink>
             <template v-if="estMembreActif">
-              <RouterLink to="/celebrations" role="menuitem">📅 Célébrations</RouterLink>
-              <RouterLink to="/chants/nouveau" role="menuitem">➕ Ajouter un chant</RouterLink>
+              <RouterLink to="/celebrations" role="menuitem"><Icone nom="calendrier" /> Célébrations</RouterLink>
+              <RouterLink to="/chants/nouveau" role="menuitem"><Icone nom="plus" /> Ajouter un chant</RouterLink>
               <RouterLink v-if="!estAdmin" to="/mes-propositions" role="menuitem">
-                📝 Mes propositions
+                <Icone nom="propositions" /> Mes propositions
                 <span v-if="session.reponses" class="pastille">{{ session.reponses }}</span>
               </RouterLink>
             </template>
             <template v-if="estAdmin">
               <p class="menu-section">Administration</p>
               <RouterLink to="/admin/a-valider" role="menuitem">
-                ✅ À valider
+                <Icone nom="valider" /> À valider
                 <span v-if="session.enAttente" class="pastille">{{ session.enAttente }}</span>
               </RouterLink>
-              <RouterLink to="/admin/modeles" role="menuitem">🗂️ Modèles de célébration</RouterLink>
-              <RouterLink to="/admin/images" role="menuitem">🖼️ Images de fête</RouterLink>
-              <RouterLink to="/admin/comptes" role="menuitem">👥 Comptes</RouterLink>
-              <RouterLink to="/admin/reglages" role="menuitem">⚙️ Réglages du groupe</RouterLink>
+              <RouterLink to="/admin/modeles" role="menuitem"><Icone nom="modeles" /> Modèles de célébration</RouterLink>
+              <RouterLink to="/admin/images" role="menuitem"><Icone nom="image" /> Images de fête</RouterLink>
+              <RouterLink to="/admin/comptes" role="menuitem"><Icone nom="comptes" /> Comptes</RouterLink>
+              <RouterLink to="/admin/reglages" role="menuitem"><Icone nom="reglages" /> Réglages du groupe</RouterLink>
             </template>
             <hr />
-            <RouterLink to="/mon-compte" role="menuitem">🔑 Mon compte</RouterLink>
-            <button role="menuitem" @click="deconnexion">↩ Se déconnecter</button>
+            <RouterLink to="/mon-compte" role="menuitem"><Icone nom="cle" /> Mon compte</RouterLink>
+            <button role="menuitem" @click="deconnexion"><Icone nom="sortie" /> Se déconnecter</button>
           </div>
         </template>
         <RouterLink v-else to="/connexion" class="bouton bouton-discret">
@@ -149,6 +149,7 @@ async function deconnexion() {
 .navigation { position: relative; display: flex; align-items: center; gap: 10px; }
 
 .bouton-menu { padding: 6px 14px 6px 6px; gap: 8px; }
+.bouton-menu .chevron { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .avatar {
   width: 32px;
   height: 32px;
@@ -218,6 +219,7 @@ async function deconnexion() {
   text-align: left;
   cursor: pointer;
 }
+.menu .icone { color: var(--or-fonce); width: 19px; height: 19px; }
 .menu a:hover, .menu button:hover { background: var(--bleu-clair); }
 .menu a.router-link-exact-active { background: rgba(233, 212, 156, 0.3); font-weight: 600; }
 .menu .pastille { margin-left: auto; }

@@ -100,7 +100,7 @@ const vide = computed(() => etat.value === 'pret' && !propositions.value.length)
     <p v-if="etat === 'chargement'" class="message-info">Chargement…</p>
     <p v-else-if="etat === 'erreur'" class="message-erreur">Impossible de charger les propositions.</p>
     <div v-else-if="vide" class="carte vide">
-      <p class="grand">✓</p>
+      <p class="grand"><Icone nom="valider" /></p>
       <p>Aucune proposition en attente.</p>
     </div>
 

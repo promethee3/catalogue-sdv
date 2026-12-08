@@ -335,10 +335,10 @@ const texteSauvegarde = computed(() => ({
         <!-- État et actions principales -->
         <div class="carte etat">
           <p v-if="livret.lignesEnTrop > 0" class="alerte trop">
-            ⚠ Dépasse de <strong>{{ livret.lignesEnTrop }} ligne{{ livret.lignesEnTrop > 1 ? 's' : '' }}</strong> en page 3.
+            <Icone nom="alerte" /> Dépasse de <strong>{{ livret.lignesEnTrop }} ligne{{ livret.lignesEnTrop > 1 ? 's' : '' }}</strong> en page 3.
           </p>
           <p v-if="page4?.depasse" class="alerte trop">
-            ⚠ La page 4 déborde : raccourcissez la prière ou masquez-la.
+            <Icone nom="alerte" /> La page 4 déborde : raccourcissez la prière ou masquez-la.
           </p>
           <p v-if="livret.lignesEnTrop === 0 && !page4?.depasse" class="alerte ok">✓ Tout tient sur les 4 pages.</p>
 
@@ -348,13 +348,13 @@ const texteSauvegarde = computed(() => ({
           </div>
 
           <div class="actions">
-            <button class="bouton bouton-clair" @click="ajuster">✨ Ajuster automatiquement</button>
+            <button class="bouton bouton-clair" @click="ajuster"><Icone nom="ajuster" /> Ajuster automatiquement</button>
             <button class="bouton bouton-or" :disabled="fabrication" @click="telecharger">
-              {{ fabrication ? 'Fabrication…' : '⬇ Télécharger le PDF' }}
+              <Icone v-if="!fabrication" nom="telecharger" /> {{ fabrication ? 'Fabrication…' : 'Télécharger le PDF' }}
             </button>
           </div>
           <div class="actions">
-            <button class="bouton bouton-clair bouton-petit" @click="copierWhatsApp">💬 Copier le texte pour WhatsApp</button>
+            <button class="bouton bouton-clair bouton-petit" @click="copierWhatsApp"><Icone nom="message" /> Copier le texte pour WhatsApp</button>
             <button v-if="peutPartager" class="bouton bouton-clair bouton-petit" @click="partager">Partager…</button>
           </div>
           <p v-if="copie" class="message-succes petit">{{ copie }}</p>
@@ -489,7 +489,7 @@ const texteSauvegarde = computed(() => ({
                   <span v-if="!couplets(x).length" class="vide">Ce chant n’a pas de couplets.</span>
                 </div>
                 <div class="retouche-actions">
-                  <button v-if="retouche !== x.cle" class="bouton-lien" @click="retoucher(x)">✏️ Retoucher le texte pour cette célébration</button>
+                  <button v-if="retouche !== x.cle" class="bouton-lien" @click="retoucher(x)"><Icone nom="crayon" /> Retoucher le texte pour cette célébration</button>
                   <button v-else class="bouton-lien" @click="retouche = null">Fermer la retouche</button>
                   <button v-if="Array.isArray(x.entree.paroles)" class="bouton-lien danger" @click="annulerRetouche(x)">Revenir au texte du répertoire</button>
                 </div>
@@ -551,7 +551,7 @@ const texteSauvegarde = computed(() => ({
               <label for="p-message">Message de fin</label>
               <input id="p-message" v-model="messageFin" type="text" />
             </div>
-            <button v-if="page4Modifiee" class="bouton-lien" @click="retablirPage4">↺ Reprendre les textes du groupe</button>
+            <button v-if="page4Modifiee" class="bouton-lien" @click="retablirPage4"><Icone nom="retablir" /> Reprendre les textes du groupe</button>
           </div>
         </div>
         </div>

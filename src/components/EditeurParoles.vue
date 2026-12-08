@@ -55,7 +55,7 @@ const vAuto = {
   <div class="editeur">
     <div class="outils-haut">
       <button type="button" class="bouton bouton-clair" @click="collage = !collage">
-        📋 {{ collage ? 'Fermer' : 'Coller des paroles' }}
+        <Icone nom="coller" /> {{ collage ? 'Fermer' : 'Coller des paroles' }}
       </button>
     </div>
 

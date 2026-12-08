@@ -153,7 +153,7 @@ async function supprimer(i) {
         <div class="ajout-grille">
           <label class="depot" :class="{ rempli: nouvelle.apercu }">
             <img v-if="nouvelle.apercu" :src="nouvelle.apercu" alt="Aperçu de l’image choisie" />
-            <span v-else>📁 Choisir une image</span>
+            <span v-else><Icone nom="dossier" /> Choisir une image</span>
             <input ref="champFichier" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" @change="choisirFichier" />
           </label>
           <div>

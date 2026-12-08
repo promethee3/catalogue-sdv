@@ -199,7 +199,7 @@ const texteSauvegarde = computed(() => ({
     <div class="barre-haut">
       <RouterLink to="/celebrations" class="retour">← Célébrations</RouterLink>
       <span :class="['sauvegarde', sauvegarde]" aria-live="polite">{{ texteSauvegarde }}</span>
-      <RouterLink v-if="etat === 'pret'" :to="`/celebrations/${route.params.id}/feuillet`" class="bouton bouton-bleu bouton-petit">📄 Feuillet</RouterLink>
+      <RouterLink v-if="etat === 'pret'" :to="`/celebrations/${route.params.id}/feuillet`" class="bouton bouton-bleu bouton-petit"><Icone nom="document" /> Feuillet</RouterLink>
     </div>
 
     <p v-if="etat === 'chargement'" class="message-info">Chargement…</p>
@@ -262,7 +262,7 @@ const texteSauvegarde = computed(() => ({
 
         <div class="aelf">
           <button class="bouton bouton-clair bouton-petit" :disabled="aelf.encours" @click="rechargerAelf">
-            {{ aelf.encours ? 'Interrogation de l’AELF…' : '↻ Remplir depuis l’AELF' }}
+            {{ aelf.encours ? 'Interrogation de l’AELF…' : 'Remplir depuis l’AELF' }}
           </button>
           <span class="source">Nom du jour, lectures et psaume : source AELF (zone Afrique)<template v-if="c.messe_aelf"> — {{ c.messe_aelf }}</template></span>
         </div>
@@ -385,7 +385,7 @@ const texteSauvegarde = computed(() => ({
       <div class="pied-page">
         <button v-if="peutSupprimer" class="bouton bouton-danger" @click="supprimer">Supprimer la célébration</button>
         <span class="espace" />
-        <RouterLink :to="`/celebrations/${route.params.id}/feuillet`" class="bouton bouton-bleu">📄 Préparer le feuillet</RouterLink>
+        <RouterLink :to="`/celebrations/${route.params.id}/feuillet`" class="bouton bouton-bleu"><Icone nom="document" /> Préparer le feuillet</RouterLink>
         <button class="bouton" :class="c.statut === 'prete' ? 'bouton-clair' : 'bouton-or'" @click="basculerStatut">
           {{ c.statut === 'prete' ? 'Remettre en préparation' : '✓ Marquer comme prête' }}
         </button>

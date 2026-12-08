@@ -156,7 +156,7 @@ async function supprimer() {
 
 function annuler() {
   if (window.history.state?.back) router.back()
-  else router.push(chantId.value ? `/chants/${chantId.value}` : '/')
+  else router.push(chantId.value ? `/chants/${chantId.value}` : '/repertoire')
 }
 
 const parolesApercu = computed(() => contenuNettoye(contenu).paroles)
@@ -172,7 +172,7 @@ const parolesApercu = computed(() => contenuNettoye(contenu).paroles)
 
     <p v-if="etat === 'chargement'" class="message-info">Chargement…</p>
     <p v-else-if="etat === 'introuvable'" class="message-erreur">
-      Ce chant ou cette proposition n’est pas disponible. <RouterLink to="/">Retour au répertoire</RouterLink>
+      Ce chant ou cette proposition n’est pas disponible. <RouterLink to="/repertoire">Retour au répertoire</RouterLink>
     </p>
 
     <form v-else class="grille" novalidate @submit.prevent="enregistrer">

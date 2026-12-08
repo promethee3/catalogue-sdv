@@ -1,6 +1,5 @@
 <script setup>
 import { computed, onMounted } from 'vue'
-import SelecteurVersion from '../components/SelecteurVersion.vue'
 import { repertoire, filtres, chargerRepertoire, filtrerChants } from '../lib/repertoire.js'
 import { lettreInitiale } from '../lib/texte.js'
 import { version, voitTechnique } from '../lib/version.js'
@@ -51,7 +50,6 @@ const nombre = (n) => (n > 1 ? `${n} chants` : `${n} chant`)
     <div class="conteneur">
       <h1>Répertoire</h1>
       <RouterLink v-if="estMembreActif" to="/chants/nouveau" class="bouton bouton-or ajouter">+ Ajouter un chant</RouterLink>
-      <SelecteurVersion />
 
       <div class="recherche">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>

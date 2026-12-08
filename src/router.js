@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import Accueil from './pages/Accueil.vue'
 import Repertoire from './pages/Repertoire.vue'
 import Chant from './pages/Chant.vue'
 import Connexion from './pages/Connexion.vue'
@@ -22,7 +23,8 @@ const ImagesFete = () => import('./pages/ImagesFete.vue')
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/', name: 'repertoire', component: Repertoire },
+    { path: '/', name: 'accueil', component: Accueil },
+    { path: '/repertoire', name: 'repertoire', component: Repertoire },
     { path: '/chants/nouveau', component: ChantFormulaire, meta: { membre: true } },
     { path: '/chants/:id', name: 'chant', component: Chant },
     { path: '/chants/:id/modifier', component: ChantFormulaire, meta: { membre: true } },

@@ -36,8 +36,8 @@ const pourcentage = (page) => Math.min(100, Math.round(page.remplissage * 100))
 <template>
   <div :class="['apercu', { agrandi, 'noir-blanc': noirEtBlanc }]">
     <div class="outils">
-      <button class="bouton bouton-clair bouton-petit" :aria-pressed="noirEtBlanc" @click="noirEtBlanc = !noirEtBlanc">{{ noirEtBlanc ? '🎨 Revenir à la couleur' : '⚫ Voir en noir et blanc' }}</button>
-      <button class="bouton bouton-clair bouton-petit" @click="agrandi = !agrandi">{{ agrandi ? 'Réduire l’aperçu' : '🔍 Agrandir l’aperçu' }}</button>
+      <button class="bouton bouton-clair bouton-petit" :aria-pressed="noirEtBlanc" @click="noirEtBlanc = !noirEtBlanc"><Icone :nom="noirEtBlanc ? 'couleur' : 'noir'" /> {{ noirEtBlanc ? 'Revenir à la couleur' : 'Voir en noir et blanc' }}</button>
+      <button class="bouton bouton-clair bouton-petit" @click="agrandi = !agrandi"><Icone :nom="agrandi ? 'reduire' : 'agrandir'" /> {{ agrandi ? 'Réduire l’aperçu' : 'Agrandir l’aperçu' }}</button>
     </div>
     <p v-if="noirEtBlanc" class="note-nb">Aperçu d’une photocopie en noir et blanc : vérifiez que le texte et les décors restent lisibles.</p>
     <figure v-for="f in feuilles" :key="f.nom" class="feuille">

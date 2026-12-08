@@ -16,9 +16,9 @@ const chant = computed(() => repertoire.chants.find((c) => c.id === route.params
 
 const liens = computed(() =>
   [
-    { cle: 'lien_partition', libelle: 'Partition', icone: '𝄞' },
-    { cle: 'lien_audio', libelle: 'Audio', icone: '♫' },
-    { cle: 'lien_video', libelle: 'Vidéo', icone: '▶' },
+    { cle: 'lien_partition', libelle: 'Partition', icone: 'partition' },
+    { cle: 'lien_audio', libelle: 'Audio', icone: 'audio' },
+    { cle: 'lien_video', libelle: 'Vidéo', icone: 'video' },
   ].filter((l) => chant.value?.[l.cle])
 )
 
@@ -33,7 +33,7 @@ const technique = computed(() =>
 
 function retour() {
   if (window.history.state?.back) router.back()
-  else router.push('/')
+  else router.push('/repertoire')
 }
 
 // Partager le lien du chant (WhatsApp, SMS…) ou, à défaut, le copier
@@ -57,7 +57,7 @@ async function partager() {
 <template>
   <section class="conteneur page">
     <div class="barre">
-      <button class="retour" @click="retour">← Répertoire</button>
+      <button class="retour" @click="retour"><Icone nom="fleche" /> Répertoire</button>
       <SelecteurVersion />
     </div>
 
@@ -69,7 +69,7 @@ async function partager() {
     </p>
     <p v-else-if="!chant" class="info">
       Ce chant n’existe pas ou n’est plus disponible.
-      <RouterLink to="/">Retour au répertoire</RouterLink>
+      <RouterLink to="/repertoire">Retour au répertoire</RouterLink>
     </p>
 
     <article v-else class="carte fiche">
@@ -91,7 +91,7 @@ async function partager() {
           rel="noopener noreferrer"
           class="bouton bouton-media"
         >
-          <span aria-hidden="true">{{ l.icone }}</span> {{ l.libelle }}
+          <Icone :nom="l.icone" /> {{ l.libelle }}
         </a>
       </div>
 
@@ -110,7 +110,7 @@ async function partager() {
       <footer class="pied-fiche">
         <button class="bouton bouton-partage" @click="partager">Partager ce chant</button>
         <RouterLink v-if="estMembreActif" :to="`/chants/${chant.id}/modifier`" class="bouton bouton-clair">
-          ✏️ {{ estAdmin ? 'Modifier' : 'Proposer une modification' }}
+          <Icone nom="crayon" /> {{ estAdmin ? 'Modifier' : 'Proposer une modification' }}
         </RouterLink>
         <span v-if="partage" class="partage">{{ partage }}</span>
       </footer>

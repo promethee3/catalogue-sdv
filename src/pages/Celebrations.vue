@@ -198,7 +198,7 @@ const teinte = (c) => COULEURS[c.couleur]?.teinte ?? '#c7cddc'
 
     <template v-else>
       <div v-if="!celebrations.length && !nouvelle.ouvert" class="carte vide">
-        <p class="grand">📅</p>
+        <p class="grand"><Icone nom="calendrier" /></p>
         <p>Aucune célébration pour l’instant.</p>
         <button class="bouton bouton-or" @click="ouvrir">Préparer la première</button>
       </div>
@@ -272,7 +272,7 @@ const teinte = (c) => COULEURS[c.couleur]?.teinte ?? '#c7cddc'
 .statut.prete { background: #d8f0e0; color: #1d5e37; }
 .actions-ligne { display: flex; gap: 6px; flex-wrap: wrap; }
 .vide { text-align: center; color: var(--texte-doux); }
-.vide .grand { font-size: 40px; margin: 0; }
+.vide .grand { font-size: 40px; margin: 0; color: var(--or); }
 
 @media (max-width: 700px) {
   .trois { grid-template-columns: 1fr; }
