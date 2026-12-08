@@ -14,7 +14,8 @@ import { chargerPolices } from '../lib/feuillet/polices.js'
 import { NIVEAUX, FORMATS, TAILLE_DEFAUT, reglagesFeuillet, parolesDuChant, texteWhatsApp, titreDuJour } from '../lib/feuillet/contenu.js'
 import { mettreEnPage } from '../lib/feuillet/mise-en-page.js'
 import { ajusterAutomatiquement } from '../lib/feuillet/ajustement.js'
-import { chargerLogo, fabriquerPdf } from '../lib/feuillet/pdf.js'
+import { chargerImage, fabriquerPdf } from '../lib/feuillet/pdf.js'
+import { THEMES, BORDURES, MOTIFS, FETES, themeAutomatique, themeParId } from '../lib/feuillet/apparence.js'
 
 const route = useRoute()
 const id = route.params.id
@@ -23,6 +24,10 @@ const etat = ref('chargement') // chargement | pret | introuvable | erreur
 const c = reactive({})
 const colonneManquante = ref(false)
 const ressources = reactive({ polices: null, logo: null })
+// Images chargées : « logo » et identifiants des images de fête → { url, largeur, hauteur, octets, type }
+const images = reactive(new Map())
+const bibliotheque = ref([]) // images de fête du groupe
+const tableImagesManquante = ref(false)
 
 // ----- Enregistrement automatique (moments et réglages du feuillet) -----
 const sauvegarde = ref('')
@@ -78,9 +83,17 @@ onMounted(async () => {
     }
     colonneManquante.value = !('feuillet' in data)
     Object.assign(c, data, { feuillet: reglagesFeuillet(data.feuillet ?? {}) })
-    const [polices, logo] = await Promise.all([chargerPolices(), chargerLogo(logoGroupe.value)])
+    const [polices, logo, biblio] = await Promise.all([
+      chargerPolices(),
+      chargerImage(logoGroupe.value),
+      supabase.from('images_fete').select('id, nom, chemin, fetes, largeur, hauteur').order('nom'),
+    ])
     ressources.polices = polices
     ressources.logo = logo
+    if (logo) images.set('logo', logo)
+    tableImagesManquante.value = !!biblio.error
+    bibliotheque.value = (biblio.data ?? []).map((i) => ({ ...i, url: supabase.storage.from('images').getPublicUrl(i.chemin).data.publicUrl }))
+    await chargerImageChoisie()
     etat.value = 'pret'
     setTimeout(() => (pret = true), 0)
   } catch {
@@ -93,6 +106,7 @@ const tailleMin = computed(() => Number(groupe.donnees?.taille_police_min ?? 8))
 const contexte = computed(() => ({
   chantParId: chantParId.value,
   logo: ressources.logo,
+  images,
   largeur: ressources.polices.largeur,
   min: tailleMin.value,
 }))
@@ -100,6 +114,38 @@ const contexte = computed(() => ({
 // ----- Livret calculé en direct -----
 const livret = computed(() => (etat.value === 'pret' ? mettreEnPage(c, groupe.donnees, contexte.value) : null))
 const page4 = computed(() => livret.value?.pages.find((p) => p.numero === 4))
+
+// ----- Apparence : thème, bordure, images de fête -----
+const themeAuto = computed(() => themeParId(themeAutomatique(c.couleur)))
+const themeActif = computed(() => themeParId(c.feuillet?.theme ?? themeAuto.value.id))
+const filtreFete = ref('')
+const fetesPresentes = computed(() => FETES.filter((f) => MOTIFS.some((m) => m.fetes.includes(f)) || bibliotheque.value.some((i) => i.fetes?.includes(f))))
+const motifsFiltres = computed(() => MOTIFS.filter((m) => !filtreFete.value || m.fetes.includes(filtreFete.value)))
+const imagesFiltrees = computed(() => bibliotheque.value.filter((i) => !filtreFete.value || i.fetes?.includes(filtreFete.value)))
+
+// Adresse de chaque image pour l'aperçu
+const sources = computed(() => {
+  const m = new Map()
+  for (const [cle, im] of images) m.set(cle, im.url)
+  return m
+})
+
+// Charge l'image de fête choisie (fichier du groupe) si besoin
+async function chargerImageChoisie() {
+  const ref = c.feuillet?.image
+  if (!ref?.startsWith('image:')) return
+  const id = ref.slice(6)
+  if (images.has(id)) return
+  const info = bibliotheque.value.find((i) => i.id === id)
+  if (!info) return
+  const im = await chargerImage(info.url)
+  if (im) images.set(id, im)
+}
+watch(() => c.feuillet?.image, chargerImageChoisie)
+
+function choisirImage(ref) {
+  c.feuillet.image = c.feuillet.image === ref ? null : ref
+}
 
 // ----- Chants et niveaux d'affichage -----
 const chantsDuFeuillet = computed(() => {
@@ -218,7 +264,7 @@ async function telecharger() {
   try {
     const octets = await fabriquerPdf(livret.value, {
       octetsPolices: ressources.polices.octets,
-      logo: ressources.logo,
+      images,
       titre: `${titreDuJour(c)} — ${groupe.donnees?.nom ?? ''}`,
     })
     const url = URL.createObjectURL(new Blob([octets], { type: 'application/pdf' }))
@@ -346,6 +392,73 @@ const texteSauvegarde = computed(() => ({
 
         <!-- Réglages détaillés -->
         <div class="details">
+          <div class="carte apparence">
+            <h2>Apparence</h2>
+
+            <span class="label">Thème</span>
+            <div class="themes" role="radiogroup" aria-label="Thème">
+              <button
+                :class="['theme', { actif: !c.feuillet.theme }]" role="radio" :aria-checked="!c.feuillet.theme"
+                @click="c.feuillet.theme = null"
+              >
+                <span class="pastilles"><span :style="{ background: themeAuto.couleurs.titre }" /><span :style="{ background: themeAuto.couleurs.cadre }" /></span>
+                <span><strong>Automatique</strong><small>selon le temps liturgique : {{ themeAuto.libelle }}</small></span>
+              </button>
+              <button
+                v-for="t in THEMES" :key="t.id"
+                :class="['theme', { actif: c.feuillet.theme === t.id }]" role="radio" :aria-checked="c.feuillet.theme === t.id"
+                @click="c.feuillet.theme = t.id"
+              >
+                <span class="pastilles"><span :style="{ background: t.couleurs.titre }" /><span :style="{ background: t.couleurs.cadre }" /></span>
+                <span><strong>{{ t.libelle }}</strong><small>{{ t.aide }}</small></span>
+              </button>
+            </div>
+
+            <div class="champ">
+              <label for="bordure">Bordure des pages</label>
+              <select id="bordure" v-model="c.feuillet.bordure">
+                <option v-for="b in BORDURES" :key="b.id" :value="b.id">{{ b.libelle }}</option>
+              </select>
+            </div>
+
+            <span class="label">Image de fête</span>
+            <div class="filtres-fete">
+              <button :class="{ actif: !filtreFete }" @click="filtreFete = ''">Toutes</button>
+              <button v-for="f in fetesPresentes" :key="f" :class="{ actif: filtreFete === f }" @click="filtreFete = f">{{ f }}</button>
+            </div>
+            <div class="galerie">
+              <button :class="['vignette', 'aucune', { actif: !c.feuillet.image }]" title="Aucune image" @click="c.feuillet.image = null">Aucune</button>
+              <button
+                v-for="m in motifsFiltres" :key="m.id"
+                :class="['vignette', { actif: c.feuillet.image === 'motif:' + m.id }]" :title="m.libelle" :aria-label="m.libelle"
+                @click="choisirImage('motif:' + m.id)"
+              >
+                <svg viewBox="0 0 100 100" aria-hidden="true"><path :d="m.chemin" :fill="themeActif.couleurs.motif" /></svg>
+              </button>
+              <button
+                v-for="i in imagesFiltrees" :key="i.id"
+                :class="['vignette', { actif: c.feuillet.image === 'image:' + i.id }]" :title="i.nom" :aria-label="i.nom"
+                @click="choisirImage('image:' + i.id)"
+              >
+                <img :src="i.url" alt="" loading="lazy" />
+              </button>
+            </div>
+            <p v-if="tableImagesManquante" class="aide">Pour ajouter vos propres images, le script <strong>09-images-fete.sql</strong> doit d’abord être exécuté dans Supabase.</p>
+            <div v-if="c.feuillet.image" class="emplacements">
+              <label class="case"><input v-model="c.feuillet.image_titre" type="checkbox" /> De chaque côté du nom du jour</label>
+              <label class="case"><input v-model="c.feuillet.image_page4" type="checkbox" /> En page 4, au-dessus du message</label>
+              <label class="case"><input v-model="c.feuillet.image_vides" type="checkbox" /> Dans les espaces vides en bas des pages</label>
+            </div>
+
+            <div class="champ">
+              <label for="coins">Motif dans les coins du cadre</label>
+              <select id="coins" v-model="c.feuillet.coins">
+                <option :value="null">Aucun</option>
+                <option v-for="m in MOTIFS" :key="m.id" :value="m.id">{{ m.libelle }}</option>
+              </select>
+            </div>
+          </div>
+
           <div class="carte">
             <h2>Chants</h2>
             <p class="aide">Pour gagner de la place, choisissez ce qui s’affiche de chaque chant.</p>
@@ -445,7 +558,7 @@ const texteSauvegarde = computed(() => ({
 
         <!-- Aperçu -->
         <div class="colonne-apercu">
-          <FeuilletApercu :livret="livret" :logo-url="ressources.logo?.url ?? ''" />
+          <FeuilletApercu :livret="livret" :sources="sources" />
         </div>
       </div>
     </template>
@@ -521,6 +634,34 @@ const texteSauvegarde = computed(() => ({
 .bouton-lien { background: none; border: none; padding: 0; color: var(--bleu); font: 600 14px var(--police-texte); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .bouton-lien.danger { color: #b52b27; }
 .zone-retouche { margin-top: 10px; background: #fbf9f3; border-radius: 10px; padding: 12px; }
+
+.themes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.theme {
+  display: flex; gap: 10px; align-items: center; text-align: left; cursor: pointer;
+  background: var(--blanc); border: 1.5px solid #e1e3ea; border-radius: 10px; padding: 7px 10px;
+  font: 15px var(--police-texte); color: var(--texte);
+}
+.theme small { display: block; color: var(--texte-doux); font-size: 13px; }
+.theme.actif { border-color: var(--bleu-nuit); background: var(--bleu-clair); }
+.pastilles { display: flex; flex-shrink: 0; }
+.pastilles span { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--blanc); box-shadow: 0 0 0 1px #d6d9e2; }
+.pastilles span + span { margin-left: -6px; }
+.filtres-fete { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.filtres-fete button {
+  border: 1px solid #d6d9e2; background: var(--blanc); border-radius: 99px; padding: 2px 9px;
+  font: 13px var(--police-texte); cursor: pointer; color: var(--texte-doux);
+}
+.filtres-fete button.actif { background: var(--or-clair); border-color: var(--or); color: var(--bleu-nuit); font-weight: 600; }
+.galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.vignette {
+  aspect-ratio: 1; border: 1.5px solid #e1e3ea; border-radius: 10px; background: var(--blanc);
+  padding: 7px; cursor: pointer; display: grid; place-items: center; overflow: hidden;
+}
+.vignette svg, .vignette img { width: 100%; height: 100%; object-fit: contain; }
+.vignette.aucune { font: 12px var(--police-texte); color: var(--texte-doux); }
+.vignette.actif { border-color: var(--bleu-nuit); box-shadow: 0 0 0 2px var(--or-clair); background: var(--bleu-clair); }
+.emplacements { background: #fbf9f3; border-radius: 10px; padding: 4px 10px; margin-bottom: 12px; }
+.emplacements .case { font-weight: 400; color: var(--texte); }
 
 .bloc-libre { border-top: 1px solid #ece6d6; padding: 12px 0; }
 .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }

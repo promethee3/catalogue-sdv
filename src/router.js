@@ -15,6 +15,7 @@ const Celebrations = () => import('./pages/Celebrations.vue')
 const CelebrationEditeur = () => import('./pages/CelebrationEditeur.vue')
 const Modeles = () => import('./pages/Modeles.vue')
 const Feuillet = () => import('./pages/Feuillet.vue')
+const ImagesFete = () => import('./pages/ImagesFete.vue')
 
 // Adresses en « #/… » : indispensable sur GitHub Pages pour que
 // le rechargement d'une page ne donne pas une erreur 404.
@@ -31,6 +32,7 @@ export const router = createRouter({
     { path: '/celebrations/:id', component: CelebrationEditeur, meta: { membre: true } },
     { path: '/celebrations/:id/feuillet', component: Feuillet, meta: { membre: true } },
     { path: '/admin/modeles', component: Modeles, meta: { admin: true } },
+    { path: '/admin/images', component: ImagesFete, meta: { admin: true } },
     { path: '/admin/a-valider', component: AValider, meta: { admin: true } },
     { path: '/admin/comptes', component: Membres, meta: { admin: true } },
     { path: '/admin/reglages', component: Reglages, meta: { admin: true } },

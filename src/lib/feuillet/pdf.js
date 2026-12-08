@@ -12,8 +12,9 @@ const ORDRE_IMPRESSION = [
 
 const couleur = (hex) => rgb(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255)
 
-// Charge le logo et le convertit en PNG si besoin (SVG, WebP…)
-export async function chargerLogo(url) {
+// Charge une image (logo ou image de fête) et la convertit en PNG si besoin (SVG, WebP…)
+export const chargerLogo = (url) => chargerImage(url)
+export async function chargerImage(url) {
   try {
     const image = new Image()
     image.crossOrigin = 'anonymous'
@@ -37,17 +38,30 @@ export async function chargerLogo(url) {
   }
 }
 
-export async function fabriquerPdf(livret, { octetsPolices, logo, titre }) {
+// images : Map « logo » ou identifiant d'image de fête → { octets, type }
+export async function fabriquerPdf(livret, { octetsPolices, images, titre }) {
   const doc = await PDFDocument.create()
   doc.registerFontkit(fontkit)
   doc.setTitle(titre)
   doc.setCreator('Catalogue SDV')
   const polices = {}
   for (const cle of Object.keys(POLICES)) polices[cle] = await doc.embedFont(octetsPolices[cle], { subset: true })
-  const image = logo ? await (logo.type === 'png' ? doc.embedPng(logo.octets) : doc.embedJpg(logo.octets)) : null
+
+  // Chaque image utilisée n'est intégrée qu'une fois dans le PDF
+  const integrees = new Map()
+  for (const page of livret.pages) {
+    for (const op of page.ops) {
+      if (op.type !== 'image') continue
+      const cle = op.ref === 'logo' ? 'logo' : op.ref.replace(/^image:/, '')
+      if (integrees.has(cle)) continue
+      const im = images?.get(cle)
+      integrees.set(cle, im?.octets ? await (im.type === 'png' ? doc.embedPng(im.octets) : doc.embedJpg(im.octets)) : null)
+    }
+  }
 
   const L = livret.largeurPage
   const H = livret.hauteur
+  const teinte = (role) => couleur(livret.palette[role] ?? livret.palette.texte)
   const pageParNumero = new Map(livret.pages.map((p) => [p.numero, p]))
 
   for (const feuille of ORDRE_IMPRESSION) {
@@ -56,16 +70,20 @@ export async function fabriquerPdf(livret, { octetsPolices, logo, titre }) {
       const dx = cote * L
       for (const op of pageParNumero.get(numero)?.ops ?? []) {
         if (op.type === 'texte') {
-          page.drawText(op.texte, { x: dx + op.x, y: H - op.y, size: op.taille, font: polices[op.police], color: couleur(op.couleur) })
+          page.drawText(op.texte, { x: dx + op.x, y: H - op.y, size: op.taille, font: polices[op.police], color: teinte(op.couleur) })
         } else if (op.type === 'ligne') {
-          page.drawLine({ start: { x: dx + op.x1, y: H - op.y1 }, end: { x: dx + op.x2, y: H - op.y2 }, thickness: op.epaisseur, color: couleur(op.couleur) })
-        } else if (op.type === 'cadre') {
+          page.drawLine({ start: { x: dx + op.x1, y: H - op.y1 }, end: { x: dx + op.x2, y: H - op.y2 }, thickness: op.epaisseur, color: teinte(op.couleur) })
+        } else if (op.type === 'rect') {
           page.drawRectangle({
             x: dx + op.x, y: H - op.y - op.h, width: op.l, height: op.h,
-            borderColor: couleur('#9c7a2c'), borderWidth: 0.9, borderDashArray: [0.1, 2.6], borderLineCap: 1,
+            borderColor: teinte(op.couleur), borderWidth: op.epaisseur,
+            ...(op.pointilles ? { borderDashArray: [0.1, 2.6], borderLineCap: 1 } : {}),
           })
-        } else if (op.type === 'image' && image) {
-          page.drawImage(image, { x: dx + op.x, y: H - op.y - op.h, width: op.l, height: op.h })
+        } else if (op.type === 'forme') {
+          page.drawSvgPath(op.chemin, { x: dx + op.x, y: H - op.y, scale: op.taille / 100, color: teinte(op.couleur) })
+        } else if (op.type === 'image') {
+          const im = integrees.get(op.ref === 'logo' ? 'logo' : op.ref.replace(/^image:/, ''))
+          if (im) page.drawImage(im, { x: dx + op.x, y: H - op.y - op.h, width: op.l, height: op.h })
         } else if (op.type === 'lien') {
           const annotation = doc.context.obj({
             Type: 'Annot',

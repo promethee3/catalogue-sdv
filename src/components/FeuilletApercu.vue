@@ -6,7 +6,8 @@ import { POLICES } from '../lib/feuillet/polices.js'
 
 const props = defineProps({
   livret: { type: Object, required: true },
-  logoUrl: { type: String, default: '' },
+  // adresse de chaque image : « logo » ou identifiant d'image de fête → url
+  sources: { type: Object, default: () => new Map() },
 })
 
 const feuilles = computed(() => {
@@ -18,6 +19,9 @@ const feuilles = computed(() => {
 })
 
 const agrandi = ref(false)
+const noirEtBlanc = ref(false)
+const teinte = (role) => props.livret.palette?.[role] ?? props.livret.palette?.texte ?? '#1b1b1b'
+const source = (ref) => props.sources.get(ref === 'logo' ? 'logo' : ref.replace(/^image:/, ''))
 
 const famille = (police) => `'${POLICES[police].famille}'`
 
@@ -30,8 +34,12 @@ const pourcentage = (page) => Math.min(100, Math.round(page.remplissage * 100))
 </script>
 
 <template>
-  <div :class="['apercu', { agrandi }]">
-    <button class="bouton bouton-clair bouton-petit loupe" @click="agrandi = !agrandi">{{ agrandi ? 'Réduire l’aperçu' : '🔍 Agrandir l’aperçu' }}</button>
+  <div :class="['apercu', { agrandi, 'noir-blanc': noirEtBlanc }]">
+    <div class="outils">
+      <button class="bouton bouton-clair bouton-petit" :aria-pressed="noirEtBlanc" @click="noirEtBlanc = !noirEtBlanc">{{ noirEtBlanc ? '🎨 Revenir à la couleur' : '⚫ Voir en noir et blanc' }}</button>
+      <button class="bouton bouton-clair bouton-petit" @click="agrandi = !agrandi">{{ agrandi ? 'Réduire l’aperçu' : '🔍 Agrandir l’aperçu' }}</button>
+    </div>
+    <p v-if="noirEtBlanc" class="note-nb">Aperçu d’une photocopie en noir et blanc : vérifiez que le texte et les décors restent lisibles.</p>
     <figure v-for="f in feuilles" :key="f.nom" class="feuille">
       <figcaption>{{ f.nom }}</figcaption>
       <div class="defile">
@@ -47,17 +55,19 @@ const pourcentage = (page) => Math.min(100, Math.round(page.remplissage * 100))
           <template v-for="(op, i) in page.ops" :key="i">
             <text
               v-if="op.type === 'texte'"
-              :x="op.x" :y="op.y" :font-size="op.taille" :fill="op.couleur"
+              :x="op.x" :y="op.y" :font-size="op.taille" :fill="teinte(op.couleur)"
               :style="{ fontFamily: famille(op.police) }"
               xml:space="preserve"
             >{{ op.texte }}</text>
-            <line v-else-if="op.type === 'ligne'" :x1="op.x1" :y1="op.y1" :x2="op.x2" :y2="op.y2" :stroke="op.couleur" :stroke-width="op.epaisseur" />
+            <line v-else-if="op.type === 'ligne'" :x1="op.x1" :y1="op.y1" :x2="op.x2" :y2="op.y2" :stroke="teinte(op.couleur)" :stroke-width="op.epaisseur" />
             <rect
-              v-else-if="op.type === 'cadre'"
+              v-else-if="op.type === 'rect'"
               :x="op.x" :y="op.y" :width="op.l" :height="op.h"
-              fill="none" stroke="#9c7a2c" stroke-width="0.9" stroke-dasharray="0.1 2.6" stroke-linecap="round"
+              fill="none" :stroke="teinte(op.couleur)" :stroke-width="op.epaisseur"
+              :stroke-dasharray="op.pointilles ? '0.1 2.6' : null" :stroke-linecap="op.pointilles ? 'round' : null"
             />
-            <image v-else-if="op.type === 'image' && logoUrl" :href="logoUrl" :x="op.x" :y="op.y" :width="op.l" :height="op.h" preserveAspectRatio="xMidYMid meet" />
+            <path v-else-if="op.type === 'forme'" :d="op.chemin" :fill="teinte(op.couleur)" :transform="`translate(${op.x} ${op.y}) scale(${op.taille / 100})`" />
+            <image v-else-if="op.type === 'image' && source(op.ref)" :href="source(op.ref)" :x="op.x" :y="op.y" :width="op.l" :height="op.h" preserveAspectRatio="xMidYMid meet" />
           </template>
           <text :x="livret.largeurPage / 2" :y="livret.hauteur - 7" text-anchor="middle" font-size="7" fill="#b8b2a2" class="numero">page {{ page.numero }}</text>
         </g>
@@ -77,7 +87,9 @@ const pourcentage = (page) => Math.min(100, Math.round(page.remplissage * 100))
 <style scoped>
 .apercu { display: flex; flex-direction: column; gap: 22px; }
 .feuille { margin: 0; }
-.loupe { align-self: flex-end; }
+.outils { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.note-nb { margin: 0; font-size: 14px; color: var(--texte-doux); }
+.noir-blanc .papier { filter: grayscale(1) contrast(1.08); }
 .defile { overflow-x: auto; padding: 2px 2px 10px; }
 .agrandi .papier { width: 1100px; max-width: none; }
 figcaption { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texte-doux); margin-bottom: 6px; }

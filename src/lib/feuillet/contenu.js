@@ -29,6 +29,14 @@ export function reglagesFeuillet(f = {}) {
     message_fin: f.message_fin ?? null,
     masquer_priere: !!f.masquer_priere,
     masquer_message: !!f.masquer_message,
+    // Apparence (étape 6)
+    theme: f.theme ?? null, // null = selon le temps liturgique
+    bordure: f.bordure ?? 'pointilles',
+    image: f.image ?? null, // « motif:etoile » ou « image:<identifiant> »
+    image_titre: f.image_titre ?? true,
+    image_page4: f.image_page4 ?? true,
+    image_vides: f.image_vides ?? false,
+    coins: f.coins ?? null,
   }
 }
 
@@ -176,26 +184,26 @@ export function paragraphesChants(c, chantParId) {
 
   for (const el of elementsDuFeuillet(c, chantParId)) {
     if (el.type === 'libre') {
-      if (el.titre) paras.push(entete([{ texte: majuscules(el.titre), police: 'gras', souligne: true }]))
+      if (el.titre) paras.push(entete([{ texte: majuscules(el.titre), police: 'gras', souligne: true, couleur: 'moment' }]))
       if (el.texte) paras.push({ runs: runsEnrichis(el.texte), espaceAvant: el.titre ? 0.15 : 0.55 })
     } else if (el.type === 'mention') {
       paras.push({
         runs: [
-          { texte: majuscules(el.libelle), police: 'gras', souligne: true },
-          ...(el.mention ? [{ texte: ' : ', police: 'gras' }, { texte: el.mention, police: 'gras', souligne: true }] : []),
+          { texte: majuscules(el.libelle), police: 'gras', souligne: true, couleur: 'moment' },
+          ...(el.mention ? [{ texte: ' : ', police: 'gras', couleur: 'moment' }, { texte: el.mention, police: 'gras', souligne: true, couleur: 'moment' }] : []),
         ],
         espaceAvant: 0.55,
       })
     } else if (el.type === 'psaume') {
       paras.push(entete([
-        { texte: majuscules(el.libelle), police: 'gras', souligne: true },
-        ...(el.ref ? [{ texte: ' : ', police: 'gras' }, { texte: majuscules(el.ref), police: 'gras', souligne: true }] : []),
+        { texte: majuscules(el.libelle), police: 'gras', souligne: true, couleur: 'moment' },
+        ...(el.ref ? [{ texte: ' : ', police: 'gras', couleur: 'moment' }, { texte: majuscules(el.ref), police: 'gras', souligne: true, couleur: 'moment' }] : []),
       ]))
       if (el.refrain) paras.push({ runs: [{ texte: 'R/ ', police: 'gras' }, { texte: el.refrain, police: 'gras' }], espaceAvant: 0.15, insecable: true })
       else paras[paras.length - 1].garderAvecSuivant = false
     } else {
       const titre = { texte: el.chant.titre, police: 'italique' }
-      paras.push(entete([{ texte: majuscules(el.libelle), police: 'gras', souligne: true }, { texte: ' : ', police: 'gras' }, titre]))
+      paras.push(entete([{ texte: majuscules(el.libelle), police: 'gras', souligne: true, couleur: 'moment' }, { texte: ' : ', police: 'gras', couleur: 'moment' }, titre]))
       const extras = []
       if (reglages.version !== 'fideles') {
         const l = liensDuChant(el.chant)

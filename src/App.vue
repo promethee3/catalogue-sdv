@@ -76,6 +76,7 @@ async function deconnexion() {
                 <span v-if="session.enAttente" class="pastille">{{ session.enAttente }}</span>
               </RouterLink>
               <RouterLink to="/admin/modeles" role="menuitem">🗂️ Modèles de célébration</RouterLink>
+              <RouterLink to="/admin/images" role="menuitem">🖼️ Images de fête</RouterLink>
               <RouterLink to="/admin/comptes" role="menuitem">👥 Comptes</RouterLink>
               <RouterLink to="/admin/reglages" role="menuitem">⚙️ Réglages du groupe</RouterLink>
             </template>
@@ -92,7 +93,8 @@ async function deconnexion() {
   </header>
 
   <main>
-    <RouterView />
+    <!-- La clé recharge la page quand on passe directement d’une célébration (ou d’un chant) à une autre -->
+    <RouterView :key="$route.path" />
   </main>
 
   <footer class="pied">
